@@ -10,6 +10,8 @@ import mlflow.sklearn
 from mlflow.tracking import MlflowClient
 import dagshub
 import yaml
+from xgboost import XGBRegressor
+from xgboost.core import Booster
 
 
 # Initialize DagsHub integration
@@ -149,11 +151,11 @@ def register_best_model(model_name="T20-Score-Predictor", experiment_name="Predi
         mlflow.log_metric("best_cv_r2", best_cv_r2)
         
     
-        mlflow.sklearn.log_model(
-            sk_model=model,
-            artifact_path="model",
-            registered_model_name=model_name
-        )
+        mlflow.xgboost.log_model(
+    xgb_model=model.named_steps["model"],
+    name="model",
+    registered_model_name=model_name
+)
         
         model_uri = f"runs:/{run.info.run_id}/model"
     

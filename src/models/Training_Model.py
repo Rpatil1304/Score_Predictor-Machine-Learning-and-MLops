@@ -11,11 +11,12 @@ from sklearn.model_selection import train_test_split, ParameterGrid
 from sklearn.metrics import r2_score, mean_absolute_error
 
 from xgboost import XGBRegressor
+from xgboost.core import Booster
 
 import mlflow
 import mlflow.sklearn
+import mlflow.xgboost
 import dagshub
-
 
 
 # DAGSHUB + MLFLOW SETUP
@@ -142,10 +143,10 @@ with mlflow.start_run(run_name="Parent_Run"):
     mlflow.log_metric("best_test_r2", best_score)
     mlflow.log_params(best_params)
 
-    mlflow.sklearn.log_model(
-        best_model,
-        artifact_path="best_model"
-    )
+    mlflow.xgboost.log_model(
+    xgb_model=best_model.named_steps["model"],
+    name="best_model"
+)
 
     os.makedirs("model", exist_ok=True)
 

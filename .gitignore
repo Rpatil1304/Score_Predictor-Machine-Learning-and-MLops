@@ -89,3 +89,5 @@ target/
 .mypy_cache/
 
 model
+notebooks/data
+notebooks/data2
