@@ -1,252 +1,138 @@
-﻿#  T20 Score Predictor
+# T20 Score Predictor
 
-> **A Machine Learning-powered application to predict the final score in T20 cricket matches based on current match situations.**
+A machine learning project designed to estimate the final score of a T20 cricket innings using the live match state. The model uses current score, wickets left, remaining balls, run rate, and recent scoring momentum to predict the final total in a structured and explainable way.
 
-![MLflow](https://img.shields.io/badge/MLflow-Tracking-blue)
-[![DVC](https://img.shields.io/badge/DVC-Data%20Version%20Control-purple)](https://dvc.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-green)](https://fastapi.tiangolo.com/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Frontend-red)](https://streamlit.io/)
+## Project Overview
 
----
+This project combines data engineering, feature extraction, machine learning, MLOps, and deployment into one end-to-end workflow. The system processes raw cricket match data, transforms it into match-state features, trains an XGBoost regressor, tracks experiments with MLflow, and exposes the model through a FastAPI backend with a Streamlit interface.
 
-##  Table of Contents
+The solution is designed for cricket analytics and real-time decision support. It predicts the likely end-of-innings total based on the batters' current position and the match situation.
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Pipeline Architecture](#pipeline-architecture)
-- [Installation](#installation)
-- [Usage](#usage)
-- [MLOps Pipeline](#mlops-pipeline)
-- [Project Structure](#project-structure)
----
+## Problem Statement
 
-##  Overview
+In a T20 match, the final total depends on multiple dynamic factors such as:
 
-This project predicts the **final score** in a T20 cricket match based on the current match situation. It uses an **XGBoost Regressor** model trained on international T20 cricket match data. The complete MLOps pipeline includes:
+- current score
+- wickets remaining
+- balls left
+- scoring rate
+- recent overs performance
 
-- **Data versioning** with DVC
-- **Experiment tracking** with MLflow & DagsHub
-- **Model registry** for production deployment
-- **REST API** with FastAPI
-- **Interactive UI** with Streamlit
+Traditional score estimation is often based on intuition. This project creates a data-driven model that translates the live match context into a more objective prediction of the end score.
 
-### Supported Teams
-The model is trained on data from **10 international cricket teams**:
-- Australia, India, Bangladesh, New Zealand, South Africa
-- England, West Indies, Afghanistan, Pakistan, Sri Lanka
+## Key Features
 
----
+- Predicts the final total for an ongoing T20 innings
+- Uses team-level context and current match state as inputs
+- Computes key features such as run rate, balls left, wickets left, and recent scoring momentum
+- Trains and evaluates a regression model using real match data
+- Tracks experiments, metrics, and model artifacts with MLflow
+- Registers the best model for reproducible deployment
+- Exposes prediction through a REST API
+- Provides an interactive front-end for user input and prediction results
 
-##  Features
-
-| Feature | Description |
-|---------|-------------|
-|  **Score Prediction** | Predicts final T20 score with 10 run confidence range |
-
----
-
-##  Tech Stack
+## Tech Stack
 
 ### Machine Learning
-- **XGBoost** - Gradient boosting regressor
-- **Scikit-learn** - ML utilities and pipelines
-- **Pandas/NumPy** - Data manipulation
+- Python
+- Pandas
+- NumPy
+- Scikit-learn
+- XGBoost Regressor
+- GridSearchCV for hyperparameter tuning
 
-### MLOps
-- **DVC** - Data version control & pipeline orchestration
-- **MLflow** - Experiment tracking & model registry
-- **DagsHub** - Remote MLflow server & collaboration
+### MLOps and Tracking
+- DVC for pipeline versioning
+- MLflow for experiment tracking and model management
+- DagsHub integration for remote MLflow tracking
+- YAML-based parameter configuration
 
-### Backend & Frontend
-- **FastAPI** - REST API framework
-- **Streamlit** - Interactive web application
-- **Pydantic** - Data validation
+### Application Layer
+- FastAPI for backend API service
+- Pydantic for request and response validation
+- Streamlit for interactive web interface
+- Pickle for serialized model artifact storage
 
----
+## Data and Model Logic
 
-##  Pipeline Architecture
-![Pipeline](https://github.com/Rohitpatil1304/Score_Predictor-Machine-Learning-and-MLops/blob/master/src/visualization/Pipeline%20Structure.jpeg)
----
+The project works with international T20 cricket data and converts raw match records into a structured dataset for supervised learning.
 
-##  Installation
+### Data Processing
+The preprocessing stage cleans and normalizes raw cricket match information, removes irrelevant fields, filters valid team and match conditions, and prepares ball-by-ball records for feature generation.
 
-### Prerequisites
-- Python 3.8+
-- Git
-- pip
+### Feature Engineering
+The feature engineering stage creates meaningful game-state variables such as:
 
-### Step 1: Clone the Repository
-`ash
-git clone https://github.com/Rohitpatil1304/Score_Predictor-Machine-Learning-and-MLops.git
-cd T20_Score_Predictor
-`
+- current_score
+- balls_left
+- wickets_left
+- crr
+- last_five
 
-### Step 2: Create Virtual Environment
-`ash
-python -m venv venv
+These features represent the live circumstances of the innings and form the basis of the model input.
 
-# Windows
-venv\Scripts\activate
+### Model Training
+The training pipeline uses an XGBoost regressor inside a scikit-learn pipeline with one-hot encoding for categorical team variables. Hyperparameters are optimized using GridSearchCV, and the best-performing model is saved to the model artifact store.
 
-# Linux/Mac
-source venv/bin/activate
-`
+### Evaluation
+The model is evaluated using performance metrics such as:
 
-### Step 3: Install Dependencies
-`ash
-pip install -r requirements.txt
-pip install -e .
-`
+- R-squared (R2)
+- Mean Absolute Error (MAE)
 
-### Step 4: Install Additional Packages
-`ash
-pip install fastapi uvicorn streamlit xgboost mlflow dagshub dvc
-`
+Current recorded results:
 
----
+- Best CV R2: 0.9175
+- Test R2: 0.9256
+- Test MAE: 5.2379
 
-##  Usage
+## Flow of Code Execution
 
-### Option 1: Run the Complete Pipeline
+The project follows a complete end-to-end machine learning pipeline:
 
-`ash
-# Run DVC pipeline (data processing  feature engineering  training  register)
-dvc repro
-`
+1. Raw match data is loaded from the data/raw layer.
+2. Data preprocessing consolidates and filters records in Data_Preprocessing.py.
+3. The cleaned data is transformed into a feature-ready dataset in Feature_Engineering.py.
+4. The processed dataset is used in Training_Model.py to train and validate the model.
+5. Best parameters and evaluation metrics are saved under reports/.
+6. The trained model is stored in model/pipe.pkl.
+7. The model is registered using register_model.py for MLflow model registry integration.
+8. The FastAPI application in fast_api/main.py loads the saved model and exposes prediction endpoints.
+9. The Streamlit application in frontend/app.py provides a user interface to input the current match state and display the prediction.
 
-### Option 2: Run Individual Stages
+## Project Structure
 
-`ash
-# Data Preprocessing
-python src/data/Data_Preprocessing.py
+- dvc.yaml: DVC pipeline definition for orchestrating data and model stages
+- params.yaml: model and training configuration parameters
+- requirements.txt: project dependencies
+- setup.py: package metadata configuration
+- src/data/Data_Preprocessing.py: raw cricket data cleaning and extraction
+- src/features/Feature_Engineering.py: feature generation for match-state modeling
+- src/models/Training_Model.py: model training, validation, and artifact export
+- src/models/register_model.py: MLflow model registration logic
+- fast_api/main.py: prediction API backend
+- frontend/app.py: interactive prediction dashboard
+- data/raw: original raw data source
+- data/processed: cleaned intermediate dataset
+- data/interim: feature-engineered dataset used for modeling
+- model/: trained model artifact
+- reports/: metrics and best parameter outputs
+- mlruns/: MLflow experiment store
+- notebooks/: exploratory analysis notebooks
 
-# Feature Engineering
-python src/features/Feature_Engineering.py
+## DVC and MLOps Workflow
 
-# Model Training
-python src/models/Training_Model.py
+The pipeline is organized around DVC stages:
 
-# Register Model
-python src/models/register_model.py
-`
+- Data_Preprocessing
+- Feature_Engineering
+- Training_Model
+- Register_Model
 
-### Option 3: Start the Application
+This keeps the workflow reproducible and ensures that each stage depends on the previous output. MLflow is used for experiment tracking, recording model runs, metrics, and model metadata, while the model registry supports model lifecycle management.
 
-**Terminal 1 - Start FastAPI Backend:**
-`ash
-cd fast_api
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
-`
+## Summary
 
-**Terminal 2 - Start Streamlit Frontend:**
-`ash
-streamlit run frontend/app.py
-`
+This project demonstrates a complete end-to-end machine learning application for cricket analytics. It incorporates data processing, feature engineering, model training, experiment tracking, model registration, and deployment-ready API integration inside a single reproducible workflow.
 
-**Access the Application:**
--  **Streamlit UI**: http://localhost:8501
--  **FastAPI Docs**: http://localhost:8000/docs
----
-
-##  MLOps Pipeline
-
-### DVC Pipeline Stages
-
-The pipeline is defined in `dvc.yaml`:
-
-| Stage | Description | Input | Output |
-|-------|-------------|-------|--------|
-| **Data_Preprocessing** | Clean raw data, filter teams, extract ball-by-ball data | `data/raw/dataset_level_new.pkl` | `data/processed/dataset_level2.pkl` |
-| **Feature_Engineering** | Create ML features (CRR, balls left, last 5 overs runs) | `data/processed/dataset_level2.pkl` | `data/interim/dataset_level3_feature_ready.pkl` |
-| **Training_Model** | Grid search with XGBoost, track with MLflow | Feature-ready data | `model/pipe.pkl`, `reports/best_params.json` |
-| **Register_Model** | Register best model to MLflow Model Registry | Trained model | Model version in registry |
-
-### Pipeline Commands
-
-`ash
-# Reproduce entire pipeline
-dvc repro
-
-# Run specific stage
-dvc repro -s Training_Model
-
-# View pipeline DAG
-dvc dag
-
-# Check pipeline status
-dvc status
-`
-
-### MLflow Experiment Tracking
-
-All experiments are tracked on **DagsHub** and **MLflow**:
-- **Tracking URI**: `https://dagshub.com/Rohitpatil1304/Score_Predictor-Machine-Learning-and-MLops.mlflow`
-- **Experiment Name**: `Tracker`
-
-Tracked Metrics:
-- `test_r2` - R score on test set
-- `test_mae` - Mean Absolute Error
-- Best hyperparameters for each trial
-
----
-
-##  Project Structure
-
-`
-T20_Score_Predictor/
-
-  dvc.yaml              # DVC pipeline definition
-  params.yaml           # Training hyperparameters
-  requirements.txt      # Python dependencies
-  setup.py              # Package setup
-  Makefile              # Build automation
-
-  data/
-    raw/                 # Original match data (pickle)
-    processed/           # Cleaned & preprocessed data
-    interim/             # Feature-engineered data
-
-  src/
-     data/
-       Data_Preprocessing.py    # Data cleaning & filtering
-       Data extracting.py       # Raw data extraction
-   
-     features/
-       Feature_Engineering.py   # Feature creation
-   
-     models/
-       Training_Model.py        # Model training with MLflow
-       register_model.py        # MLflow model registration
-
-  model/
-    pipe.pkl             # Trained model pipeline
-
-  fast_api/
-    main.py              # FastAPI application
-    README.md            # API documentation
-
-  frontend/
-    app.py               # Streamlit application
-
-  notebooks/
-    Data Ingestion.ipynb
-    Feature_Extraction.ipynb
-    Model_training.ipynb
-
-  mlruns/               # MLflow local tracking
-
-  reports/
-     best_params.json     # Best model parameters
-     figures/             # Generated plots
-'
-
----
-
-##  Acknowledgments
-
-- [Cookiecutter Data Science](https://drivendata.github.io/cookiecutter-data-science/) - Project structure
-- [DagsHub](https://dagshub.com/) - MLflow hosting & collaboration
-- [DVC](https://dvc.org/) - Data version control
-- [MLflow](https://mlflow.org/) - Experiment tracking
-- Cricket data from international T20 matches
+The final system is a robust example of combining classical ML pipelines with MLOps practices in a real-world, domain-specific prediction problem.

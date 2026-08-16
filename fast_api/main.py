@@ -24,6 +24,9 @@ except FileNotFoundError:
 
 # Request schema
 class MatchInput(BaseModel):
+    batting_team: str
+    bowling_team: str
+
     current_score: int = Field(..., ge=0, description="Current score of batting team")
     overs: float = Field(..., ge=0.1, le=20.0, description="Overs completed (e.g., 10.3 for 10 overs and 3 balls)")
     wickets_left: int = Field(..., ge=0, le=10, description="Wickets remaining (0-10)")
@@ -32,11 +35,13 @@ class MatchInput(BaseModel):
     class Config:
         json_schema_extra = {
             "example": {
-                "current_score": 85,
-                "overs": 10.3,
-                "wickets_left": 8,
-                "last_five_overs_runs": 45
-            }
+        "batting_team": "India",
+        "bowling_team": "Australia",
+        "current_score": 85,
+        "overs": 10.3,
+        "wickets_left": 8,
+        "last_five_overs_runs": 45
+        }
         }
 
 
@@ -112,11 +117,13 @@ def predict_score(match_input: MatchInput):
         # Create input dataframe for prediction
         # Model features: current_score, balls_left, wickets_left, crr, last_five
         input_df = pd.DataFrame({
-            'current_score': [match_input.current_score],
-            'balls_left': [balls_left],
-            'wickets_left': [match_input.wickets_left],
-            'crr': [crr],
-            'last_five': [match_input.last_five_overs_runs]
+        'batting_team': [match_input.batting_team],
+        'bowling_team': [match_input.bowling_team],
+        'current_score': [match_input.current_score],
+        'balls_left': [balls_left],
+        'wickets_left': [match_input.wickets_left],
+        'crr': [crr],
+        'last_five': [match_input.last_five_overs_runs]
         })
         
         # Make prediction

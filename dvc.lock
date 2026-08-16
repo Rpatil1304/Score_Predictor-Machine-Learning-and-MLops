@@ -41,8 +41,8 @@ stages:
       size: 4419095
     - path: src/models/Training_Model.py
       hash: md5
-      md5: 62114f51f7433ad5a5173b51359d3ccf
-      size: 3883
+      md5: 90dce6abac032d6ca0da700285b442fe
+      size: 4402
     params:
       params.yaml:
         model:
@@ -77,19 +77,23 @@ stages:
     outs:
     - path: model/pipe.pkl
       hash: md5
-      md5: 28017f8e99e862538ee4f0056b52398d
-      size: 21939368
+      md5: 5cbd64262e63f3f85e6c96ce064b2a9e
+      size: 38912754
     - path: reports/best_params.json
       hash: md5
-      md5: 33b0445d55382f573813f11dcb560ed9
+      md5: 66704853d4faf796c224061f2743db0e
       size: 224
+    - path: reports/metrics.json
+      hash: md5
+      md5: 50bca34a4de69e8aef49f263e0852039
+      size: 114
   Register_Model:
     cmd: python src/models/register_model.py
     deps:
     - path: model/pipe.pkl
       hash: md5
-      md5: 28017f8e99e862538ee4f0056b52398d
-      size: 21939368
+      md5: 5cbd64262e63f3f85e6c96ce064b2a9e
+      size: 38912754
     - path: src/models/register_model.py
       hash: md5
       md5: 3cc8a6a4ee63130bf58f46b7606ea2e8

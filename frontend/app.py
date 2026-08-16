@@ -192,9 +192,26 @@ def check_api_status():
 st.markdown("---")
 st.markdown("### 📊 Match Situation")
 
+teams = [
+    "Australia",
+    "England",
+    "India",
+    "New Zealand",
+    "Pakistan",
+    "South Africa",
+    "Sri Lanka",
+    "West Indies",
+    "Afghanistan",
+    "Bangladesh"
+]
+
 col1, col2 = st.columns(2)
 
 with col1:
+    batting_team = st.selectbox(
+    "🏏 Batting Team",
+    teams
+    )
     current_score = st.number_input(
         "🏏 Current Score",
         min_value=0,
@@ -215,6 +232,12 @@ with col1:
     )
 
 with col2:
+    bowling_options = [team for team in teams if team != batting_team]
+
+    bowling_team = st.selectbox(
+        "🎯 Bowling Team",
+        bowling_options
+    )
     wickets_left = st.slider(
         "🎯 Wickets Left",
         min_value=0,
@@ -282,6 +305,8 @@ if predict_button:
             with st.spinner("🏏 Analyzing match situation..."):
                 try:
                     payload = {
+                        "batting_team": batting_team,
+                        "bowling_team": bowling_team,
                         "current_score": current_score,
                         "overs": overs_completed,
                         "wickets_left": wickets_left,

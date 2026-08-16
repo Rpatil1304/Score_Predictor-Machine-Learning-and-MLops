@@ -27,6 +27,7 @@ stages:
     outs:
       - model/pipe.pkl
       - reports/best_params.json
+      - reports/metrics.json
 
   Register_Model:
     cmd: python src/models/register_model.py
