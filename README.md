@@ -22,14 +22,11 @@ Traditional score estimation is often based on intuition. This project creates a
 
 ## Key Features
 
-- Predicts the final total for an ongoing T20 innings
-- Uses team-level context and current match state as inputs
-- Computes key features such as run rate, balls left, wickets left, and recent scoring momentum
-- Trains and evaluates a regression model using real match data
-- Tracks experiments, metrics, and model artifacts with MLflow
-- Registers the best model for reproducible deployment
-- Exposes prediction through a REST API
-- Provides an interactive front-end for user input and prediction results
+- Predicts the final total for an ongoing T20 innings.
+- Uses team-level context and current match state as inputs.
+- Computes key features such as run rate, balls left, wickets left, and recent scoring momentum.
+- Trains and evaluates a regression model using real match data.
+- Tracks experiments, metrics, and model artifacts with MLflow.
 
 ## Tech Stack
 
