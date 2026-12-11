@@ -1,159 +1,178 @@
 # T20 Score Predictor
 
-A machine learning project designed to estimate the final score of a T20 cricket innings using the live match state. The model uses current score, wickets left, remaining balls, run rate, and recent scoring momentum to predict the final total in a structured and explainable way.
+An end-to-end machine learning and MLOps system for predicting the final first-innings score of an international T20 cricket match from the live match state.
 
 ## Project Overview
 
-This project combines data engineering, feature extraction, machine learning, MLOps, and deployment into one end-to-end workflow. The system processes raw cricket match data, transforms it into match-state features, trains an XGBoost regressor, tracks experiments with MLflow, and exposes the model through a FastAPI backend with a Streamlit interface.
+This project combines ball-by-ball data preprocessing, cricket domain feature engineering, leakage-free model benchmarking, reproducible pipeline orchestration, experiment tracking, and API-backed web serving into a unified workflow.
 
-The solution is designed for cricket analytics and real-time decision support. It predicts the likely end-of-innings total based on the batters' current position and the match situation.
+Raw match records are transformed into match-state and momentum features, evaluated across eight regression algorithms using match-grouped validation, tuned with LightGBM, registered in MLflow, and served through a validated FastAPI REST backend with an interactive Streamlit interface.
 
 ## Problem Statement
 
-In a T20 match, the final total depends on multiple dynamic factors such as:
+Estimating the final total of an ongoing T20 innings depends on multiple interacting match factors:
 
-- current score
-- wickets remaining
-- balls left
-- scoring rate
-- recent overs performance
+- Current score and overs completed (balls remaining)
+- Wickets remaining in hand
+- Current run rate (CRR) relative to recent scoring momentum (last 5 overs)
+- Match phase (powerplay, middle overs, and death overs)
+- Batting and bowling team matchups
 
-Traditional score estimation is often based on intuition. This project creates a data-driven model that translates the live match context into a more objective prediction of the end score.
+This system translates live innings state variables into an objective, data-driven score prediction and expected score range.
 
-## Key Features
+## Data Processing and Feature Engineering
 
-- Predicts the final total for an ongoing T20 innings.
-- Uses team-level context and current match state as inputs.
-- Computes key features such as run rate, balls left, wickets left, and recent scoring momentum.
-- Trains and evaluates a regression model using real match data.
-- Tracks experiments, metrics, and model artifacts with MLflow.
+### 1. Data Preprocessing (`src/data/Data_Preprocessing.py`)
+- Loads consolidated raw match data (`data/raw/dataset_level_new.pkl`).
+- Excludes Duckworth-Lewis / rain-shortened (`info.outcome.method`) and `no result` matches.
+- Filters to men's international 20-over matches (`info.gender == "male"`, `info.overs == 20`).
+- Parses first-innings deliveries (match ID, teams, ball, batter, bowler, total runs, dismissal indicator, city, venue).
+- Filters matches to 10 international teams: Afghanistan, Australia, Bangladesh, England, India, New Zealand, Pakistan, South Africa, Sri Lanka, and West Indies.
+- Saves the processed ball-by-ball dataset to `data/processed/dataset_level2.pkl`.
+
+### 2. Feature Engineering (`src/features/Feature_Engineering.py`)
+- Imputes missing city values from venue names and retains cities with more than 600 recorded deliveries.
+- Filters to complete first innings (`>= 114` balls bowled or all 10 wickets lost).
+- Computes live match-state features and domain interactions (21 model input features: 2 categorical + 19 numeric):
+  - **Categorical features:** `batting_team`, `bowling_team`
+  - **Core state features:** `current_score`, `balls_left`, `wickets_left`, `crr`, `last_five` (rolling 30-ball run sum)
+  - **Engineered interaction features:** `balls_bowled_feat`, `innings_progress`, `wickets_lost`, `last_five_rpo`, `momentum_diff`, `run_rate_ratio`, `expected_remaining_crr`, `expected_remaining_last5`, `projected_crr_score`, `projected_last5_score`, `wickets_x_balls_left`, `balls_per_wicket_left`, `is_death_overs`, `runs_per_wicket`
+- Sets the regression target `runs_x` as the final first-innings total and drops rows without a full 30-ball lookback window (`last_five` NaNs).
+- Saves the feature-ready dataset to `data/interim/dataset_level3_feature_ready.pkl`.
+
+## Modeling Approach and Validation
+
+### Leakage-Free Splitting and Preprocessing (`src/models/_training_utils.py`)
+- **Match-Grouped Split:** Uses `GroupShuffleSplit` grouped by `match_id` (`test_size: 0.1`, `random_state: 1`) so deliveries from the same match never appear in both training and test sets.
+- **Match-Grouped Cross-Validation:** Hyperparameter search uses 5-fold `GroupKFold` grouped by `match_id`.
+- **Pipeline Preprocessing:** A `ColumnTransformer` applies `OneHotEncoder(handle_unknown="ignore", sparse_output=False)` to `batting_team` and `bowling_team`, with optional `StandardScaler` on numeric features for scale-sensitive algorithms (Ridge, SVR, KNN).
+
+### Multi-Model Baseline Benchmarking (`src/models/compare_models.py`)
+Eight regression algorithms were benchmarked on the unseen-match test split (`56,385` training rows, `6,178` test rows; SVR trained on a `10,075`-row match-grouped subsample for computational tractability) and ranked by Test R2 (with Test MAE as tie-breaker):
+
+| Rank | Algorithm | Test R2 | Test MAE | Test RMSE | Single Infer (ms) | Model Size (MB) |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| 1 | LightGBM (`lightgbm`) | 0.6467 | 14.37 | 19.24 | 6.79 | 0.28 |
+| 2 | Ridge Regression (`ridge`) | 0.6446 | 14.19 | 19.30 | 6.54 | 0.002 |
+| 3 | HistGradientBoosting (`hist_gradient_boosting`) | 0.6334 | 14.64 | 19.60 | 9.55 | 0.35 |
+| 4 | CatBoost (`catboost`) | 0.6145 | 15.19 | 20.10 | 3.55 | 1.07 |
+| 5 | SVR (`svr`) | 0.5914 | 15.70 | 20.69 | 4.52 | 1.86 |
+| 6 | XGBoost (`xgboost`) | 0.5805 | 15.60 | 20.97 | 3.26 | 0.44 |
+| 7 | Random Forest (`random_forest`) | 0.5435 | 16.04 | 21.87 | 21.77 | 154.57 |
+| 8 | KNN (`knn`) | 0.3166 | 20.53 | 26.76 | 8.98 | 10.33 |
+
+### Selected LightGBM Pipeline (`src/models/Training_Model.py`)
+Based on the benchmark leaderboard, `LGBMRegressor` was selected as the primary model and tuned via `GridSearchCV` (5-fold `GroupKFold`, configured in `params.yaml`) on the engineered feature set (`52,966` training rows, `5,975` test rows):
+
+- **Best 5-Fold CV R2:** `0.7151` (`± 0.0505`)
+- **Train R2 / MAE / RMSE:** `0.7696` / `12.33` / `16.60`
+- **Test R2 / MAE / RMSE:** `0.7796` / `11.72` / `15.78`
+- **Single-Row Inference Latency:** `5.95 ms`
+- **Serialized Model Size:** `0.36 MB`
+
+## DVC Pipeline and MLOps Workflow
+
+The workflow is orchestrated as a four-stage DVC pipeline defined in `dvc.yaml`:
+
+1. **Data_Preprocessing** (`src/data/Data_Preprocessing.py`) -> `data/processed/dataset_level2.pkl`
+2. **Feature_Engineering** (`src/features/Feature_Engineering.py`) -> `data/interim/dataset_level3_feature_ready.pkl`
+3. **Training_Model** (`src/models/Training_Model.py --dagshub`) -> `model/pipe.pkl`, `model/lightgbm_pipe.pkl`, `reports/lightgbm_best_params.json`, `reports/lightgbm_metrics.json`
+4. **Register_Model** (`src/models/register_model.py --model lightgbm --dagshub`) -> Logs parameters, metrics, and pipeline artifact to MLflow, registers `T20-Score-Predictor`, and transitions the latest version to `Staging`.
+
+Experiment runs, hyperparameters, evaluation metrics, and model artifacts are tracked via MLflow (configured for DagsHub remote tracking with automatic fallback to local `sqlite:///mlruns/mlflow.db`).
+
+## Backend API and Frontend Application
+
+### FastAPI Service (`fast_api/main.py`)
+- Loads `model/pipe.pkl` (or falls back to the winning algorithm in `reports/model_comparison.json`).
+- **Endpoints:**
+  - `GET /`: API overview and available endpoints.
+  - `GET /health`: Service health check returning loaded model status and active algorithm.
+  - `POST /predict`: Accepts validated `MatchInput` (`batting_team`, `bowling_team`, `current_score`, `overs`, `wickets_left`, `last_five_overs_runs`), verifies team distinctness, `over.ball` notation (`ball <= 6`), and `last_five_overs_runs <= current_score`, computes all 19 numeric features, clamps predictions to `>= current_score`, and returns `predicted_score` with a `±10` run `score_range`.
+
+### Streamlit Dashboard (`frontend/app.py`)
+- Provides interactive selection for batting/bowling teams, current score, overs completed, wickets left, and last 5 overs runs.
+- Displays live derived statistics (balls left, current run rate), predicted final score, projected score range, runs to add, required run rate, and pacing insights.
 
 ## Tech Stack
 
-### Machine Learning
-- Python
-- Pandas
-- NumPy
-- Scikit-learn
-- XGBoost Regressor
-- GridSearchCV for hyperparameter tuning
+- **Data Processing and Modeling:** Python, Pandas, NumPy, Scikit-learn, LightGBM, XGBoost, CatBoost
+- **MLOps and Experimentation:** DVC, MLflow, DagsHub, PyYAML
+- **Serving and UI:** FastAPI, Uvicorn, Pydantic, Streamlit, Requests
 
-### MLOps and Tracking
-- DVC for pipeline versioning
-- MLflow for experiment tracking and model management
-- DagsHub integration for remote MLflow tracking
-- YAML-based parameter configuration
+## Setup and Usage
 
-### Application Layer
-- FastAPI for backend API service
-- Pydantic for request and response validation
-- Streamlit for interactive web interface
-- Pickle for serialized model artifact storage
-
-## Data and Model Logic
-
-The project works with international T20 cricket data and converts raw match records into a structured dataset for supervised learning.
-
-### Data Processing
-The preprocessing stage cleans and normalizes raw cricket match information, removes irrelevant fields, filters valid team and match conditions, and prepares ball-by-ball records for feature generation.
-
-### Feature Engineering
-The feature engineering stage creates meaningful game-state variables such as:
-
-- current_score
-- balls_left
-- wickets_left
-- crr
-- last_five
-
-These features represent the live circumstances of the innings and form the basis of the model input.
-
-### Model Training
-The default training pipeline uses an XGBoost regressor inside a scikit-learn pipeline with one-hot encoding for categorical team variables. Hyperparameters are optimized using GridSearchCV, and the best-performing model is saved to the model artifact store.
-
-Alternative training scripts are also available in `src/models/`:
-
-- `Random_Forest.py`
-- `Extra_Trees.py`
-- `Hist_Gradient_Boosting.py`
-- `CatBoost.py`
-- `LightGBM.py`
-- `SVR.py`
-- `KNN.py`
-- `Ridge.py`
-- `MLP.py`
-
-Each alternative uses the same feature loading, train/test split, preprocessing, cross-validation, evaluation metrics, MLflow logging, and serialization flow. Alternative models are saved with algorithm-specific names such as `model/random_forest_pipe.pkl`, so they do not replace the model currently served by FastAPI (`model/pipe.pkl`).
-
-Run an alternative from the repository root, for example:
-
+### 1. Install Dependencies
 ```bash
-python src/models/Random_Forest.py
+pip install -r requirements.txt
 ```
 
-The CatBoost and LightGBM scripts require the corresponding packages from `requirements.txt`.
+### 2. Run the DVC Pipeline
+```bash
+dvc repro
+```
 
-### Evaluation
-The model is evaluated using performance metrics such as:
+To run the multi-model baseline comparison:
+```bash
+python src/models/compare_models.py
+```
 
-- R-squared (R2)
-- Mean Absolute Error (MAE)
+### 3. Start the FastAPI Backend
+```bash
+uvicorn fast_api.main:app --reload --port 8000
+```
 
-Current recorded results:
-
-- Best CV R2: 0.9175
-- Test R2: 0.9256
-- Test MAE: 5.2379
-
-## Flow of Code Execution
-
-The project follows a complete end-to-end machine learning pipeline:
-
-1. Raw match data is loaded from the data/raw layer.
-2. Data preprocessing consolidates and filters records in Data_Preprocessing.py.
-3. The cleaned data is transformed into a feature-ready dataset in Feature_Engineering.py.
-4. The processed dataset is used in Training_Model.py to train and validate the model.
-5. Best parameters and evaluation metrics are saved under reports/.
-6. The trained model is stored in model/pipe.pkl.
-7. The model is registered using register_model.py for MLflow model registry integration.
-8. The FastAPI application in fast_api/main.py loads the saved model and exposes prediction endpoints.
-9. The Streamlit application in frontend/app.py provides a user interface to input the current match state and display the prediction.
+### 4. Start the Streamlit Frontend
+In a separate terminal:
+```bash
+streamlit run frontend/app.py
+```
 
 ## Project Structure
 
-- dvc.yaml: DVC pipeline definition for orchestrating data and model stages
-- params.yaml: model and training configuration parameters
-- requirements.txt: project dependencies
-- setup.py: package metadata configuration
-- src/data/Data_Preprocessing.py: raw cricket data cleaning and extraction
-- src/features/Feature_Engineering.py: feature generation for match-state modeling
-- src/models/Training_Model.py: model training, validation, and artifact export
-- src/models/_training_utils.py: shared training, evaluation, tracking, and serialization logic
-- src/models/: alternative regression model training scripts
-- src/models/register_model.py: MLflow model registration logic
-- fast_api/main.py: prediction API backend
-- frontend/app.py: interactive prediction dashboard
-- data/raw: original raw data source
-- data/processed: cleaned intermediate dataset
-- data/interim: feature-engineered dataset used for modeling
-- model/: trained model artifact
-- reports/: metrics and best parameter outputs
-- mlruns/: MLflow experiment store
-- notebooks/: exploratory analysis notebooks
-
-## DVC and MLOps Workflow
-
-The pipeline is organized around DVC stages:
-
-- Data_Preprocessing
-- Feature_Engineering
-- Training_Model
-- Register_Model
-
-This keeps the workflow reproducible and ensures that each stage depends on the previous output. MLflow is used for experiment tracking, recording model runs, metrics, and model metadata, while the model registry supports model lifecycle management.
-
-## Summary
-
-This project demonstrates a complete end-to-end machine learning application for cricket analytics. It incorporates data processing, feature engineering, model training, experiment tracking, model registration, and deployment-ready API integration inside a single reproducible workflow.
-
-The final system is a robust example of combining classical ML pipelines with MLOps practices in a real-world, domain-specific prediction problem.
+```text
+.
+├── dvc.yaml                           # Four-stage DVC pipeline definition
+├── dvc.lock                           # Locked DVC stage dependency and output hashes
+├── params.yaml                        # Split, CV, LightGBM, and GridSearchCV parameters
+├── requirements.txt                   # Python dependencies
+├── data/
+│   ├── raw/                           # Raw match pickle files
+│   ├── processed/                     # Cleaned ball-by-ball dataset (dataset_level2.pkl)
+│   └── interim/                       # Feature-ready dataset (dataset_level3_feature_ready.pkl)
+├── src/
+│   ├── data/
+│   │   └── Data_Preprocessing.py      # Match filtering and delivery extraction
+│   ├── features/
+│   │   └── Feature_Engineering.py     # Cricket state and interaction feature generation
+│   ├── models/
+│   │   ├── _training_utils.py         # Leakage-free splitting, CV, MLflow, and evaluation helpers
+│   │   ├── Training_Model.py          # Tuned LightGBM training and artifact promotion
+│   │   ├── register_model.py          # MLflow Model Registry registration and stage transition
+│   │   ├── compare_models.py          # Multi-model benchmarking and leaderboard generation
+│   │   ├── LightGBM.py                # LightGBM benchmark specification
+│   │   ├── Ridge.py                   # Ridge regression benchmark specification
+│   │   ├── Hist_Gradient_Boosting.py  # HistGradientBoosting benchmark specification
+│   │   ├── CatBoost.py                # CatBoost benchmark specification
+│   │   ├── SVR.py                     # Support Vector Regression benchmark specification
+│   │   ├── XGBoost.py                 # XGBoost benchmark specification
+│   │   ├── Random_Forest.py           # Random Forest benchmark specification
+│   │   └── KNN.py                     # K-Nearest Neighbors benchmark specification
+│   └── visualization/
+│       └── Pipeline Structure.jpeg    # Pipeline architecture diagram
+├── fast_api/
+│   ├── main.py                        # FastAPI prediction service
+│   └── README.md                      # API usage documentation
+├── frontend/
+│   └── app.py                         # Streamlit interactive web interface
+├── model/                             # Serialized scikit-learn pipeline artifacts (.pkl)
+├── reports/
+│   ├── model_comparison.csv           # Ranked baseline model comparison metrics
+│   ├── model_comparison.json          # Structured comparison leaderboard and winner metadata
+│   ├── *_metrics.json                 # Per-model evaluation metrics
+│   ├── *_best_params.json             # Per-model tuned hyperparameters
+│   ├── lightgbm_top_trials.json       # Top cross-validation trials for tuned LightGBM
+│   └── figures/
+│       └── model_comparison.png       # Visual comparison of benchmarked models
+└── notebooks/                         # Exploratory analysis notebooks
+```
