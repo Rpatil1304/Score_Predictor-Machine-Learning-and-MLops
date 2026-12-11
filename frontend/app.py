@@ -181,12 +181,18 @@ st.markdown('<div class="stadium-lights">✦ ✦ ✦ ✦ ✦</div>', unsafe_allo
 API_URL = "http://localhost:8000"
 
 # Check API Status
-def check_api_status():
+def get_api_health():
     try:
         response = requests.get(f"{API_URL}/health", timeout=5)
-        return response.status_code == 200
-    except:
-        return False
+        if response.status_code == 200:
+            return response.json()
+    except Exception:
+        pass
+    return None
+
+
+def check_api_status():
+    return get_api_health() is not None
 
 # Input Section
 st.markdown("---")
@@ -224,7 +230,7 @@ with col1:
     overs_completed = st.number_input(
         "⚾ Overs Completed",
         min_value=0.1,
-        max_value=19.6,
+        max_value=20.0,
         value=10.0,
         step=0.1,
         format="%.1f",
@@ -261,9 +267,12 @@ st.markdown("### 📈 Current Match Stats")
 
 # Calculate derived stats for display
 over_part = int(overs_completed)
-ball_part = int(round((overs_completed - over_part) * 10))
-if ball_part > 6:
-    ball_part = 6
+raw_ball_part = int(round((overs_completed - over_part) * 10))
+is_valid_overs = (
+    abs((overs_completed * 10) - round(overs_completed * 10)) <= 1e-6
+    and 0 <= raw_ball_part <= 6
+)
+ball_part = min(max(raw_ball_part, 0), 6)
 balls_bowled = (over_part * 6) + ball_part
 balls_left = max(0, 120 - balls_bowled)
 crr = (current_score * 6) / balls_bowled if balls_bowled > 0 else 0
@@ -282,6 +291,9 @@ with stat_col3:
 with stat_col4:
     st.metric(label="📊 CRR", value=f"{crr:.2f}")
 
+if is_valid_overs and balls_bowled < 30:
+    st.info("ℹ️ Note: The model was trained on innings states after 5 overs (30+ balls); early-over predictions are extrapolated.")
+
 st.markdown("---")
 
 # Predict Button
@@ -290,16 +302,20 @@ predict_col1, predict_col2, predict_col3 = st.columns([1, 2, 1])
 with predict_col2:
     predict_button = st.button("🎯 PREDICT SCORE 🎯", use_container_width=True)
 
+api_health = get_api_health()
+
 # Prediction Logic
 if predict_button:
-    # Validate overs format
-    if ball_part > 6:
+    # Validate overs format and match-state consistency
+    if not is_valid_overs:
         st.error("❌ Invalid overs format! Ball number cannot exceed 6 (e.g., use 10.6 not 10.7)")
+    elif last_five_runs > current_score:
+        st.error("❌ Last 5 overs runs cannot exceed the current score!")
     else:
         # Check API
-        if not check_api_status():
+        if api_health is None:
             st.error("⚠️ API is not running! Please start the FastAPI server first.")
-            st.code("cd fast_api && uvicorn main:app --reload --port 8000", language="bash")
+            st.code("uvicorn fast_api.main:app --reload --port 8000", language="bash")
         else:
             # Make prediction request
             with st.spinner("🏏 Analyzing match situation..."):
@@ -342,8 +358,9 @@ if predict_button:
                         res_col1, res_col2, res_col3 = st.columns(3)
                         
                         runs_to_add = result['predicted_score'] - current_score
-                        overs_left = balls_left / 6
-                        required_rate = runs_to_add / overs_left if overs_left > 0 else 0
+                        overs_left_decimal = balls_left / 6
+                        overs_left_display = f"{balls_left // 6}.{balls_left % 6}"
+                        required_rate = runs_to_add / overs_left_decimal if overs_left_decimal > 0 else 0
                         
                         with res_col1:
                             st.metric(
@@ -355,7 +372,7 @@ if predict_button:
                         with res_col2:
                             st.metric(
                                 label="⚾ Overs Left",
-                                value=f"{overs_left:.1f}"
+                                value=overs_left_display
                             )
                         
                         with res_col3:
@@ -367,7 +384,9 @@ if predict_button:
                         
                         # Insight Message
                         st.markdown("---")
-                        if required_rate > crr + 2:
+                        if balls_left == 0 or wickets_left == 0:
+                            st.info("🏁 Innings complete — final score locked at current score.")
+                        elif required_rate > crr + 2:
                             st.warning("⚡ The batting team needs to accelerate!")
                         elif required_rate < crr:
                             st.success("🎯 Great momentum! Keep it going!")
@@ -385,12 +404,18 @@ if predict_button:
                 except Exception as e:
                     st.error(f"❌ Error: {str(e)}")
 
+active_algorithm = (
+    api_health.get("algorithm", "ML Regression Pipeline")
+    if api_health
+    else "ML Regression Pipeline"
+)
+
 # Footer
 st.markdown("---")
-st.markdown("""
+st.markdown(f"""
 <div class="footer">
     <p>🏏 T20 Score Predictor | Built with ❤️ using Machine Learning</p>
-    <p>Powered by XGBoost & FastAPI</p>
+    <p>Powered by {active_algorithm} & FastAPI</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -407,7 +432,7 @@ with st.sidebar:
     
     st.markdown("---")
     st.markdown("## 🔧 API Status")
-    if check_api_status():
+    if api_health:
         st.success("✅ API is Online")
     else:
         st.error("❌ API is Offline")
@@ -416,8 +441,8 @@ with st.sidebar:
     
     st.markdown("---")
     st.markdown("## 📊 Model Info")
-    st.markdown("""
-    - **Algorithm**: XGBoost Regressor
-    - **Features**: 5 input features
+    st.markdown(f"""
+    - **Algorithm**: {active_algorithm}
+    - **Features**: 7 input features (2 team + 5 match-state)
     - **Trained on**: International T20 matches
     """)

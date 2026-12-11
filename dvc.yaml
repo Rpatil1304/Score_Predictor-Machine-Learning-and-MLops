@@ -16,24 +16,28 @@ stages:
       - data/interim/dataset_level3_feature_ready.pkl
 
   Training_Model:
-    cmd: python src/models/Training_Model.py
+    cmd: python src/models/Training_Model.py --dagshub
     deps:
       - data/interim/dataset_level3_feature_ready.pkl
       - src/models/Training_Model.py
+      - src/models/_training_utils.py
     params:
       - train
       - model
       - param_dist
     outs:
       - model/pipe.pkl
-      - reports/best_params.json
-      - reports/metrics.json
+      - model/lightgbm_pipe.pkl
+      - reports/lightgbm_best_params.json
+      - reports/lightgbm_metrics.json
 
   Register_Model:
-    cmd: python src/models/register_model.py
+    cmd: python src/models/register_model.py --model lightgbm --dagshub
     deps:
       - src/models/register_model.py
-      - model/pipe.pkl
+      - src/models/_training_utils.py
+      - model/lightgbm_pipe.pkl
+      - reports/lightgbm_metrics.json
     params:
       - train
       - model

@@ -1,0 +1,20 @@
+{
+    "model": "random_forest",
+    "split_mode": "group_match_id",
+    "scale_numeric": false,
+    "train_rows": 56385,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.9916635157258057,
+    "train_mae": 1.523075474804033,
+    "train_rmse": 3.198324768599786,
+    "test_r2": 0.5434972887276655,
+    "test_mae": 16.038018826403984,
+    "test_rmse": 21.870943004186632,
+    "fit_time_sec": 49.77166639999996,
+    "batch_infer_ms": 372.9925000006915,
+    "single_infer_ms": 21.76728500000536,
+    "model_size_mb": 154.56891918182373,
+    "notes": ""
+}

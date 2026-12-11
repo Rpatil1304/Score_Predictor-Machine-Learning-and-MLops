@@ -1,0 +1,20 @@
+{
+    "model": "lightgbm",
+    "split_mode": "group_match_id",
+    "scale_numeric": false,
+    "train_rows": 52966,
+    "test_rows": 5975,
+    "best_cv_r2": 0.7150928285305657,
+    "best_cv_r2_std": 0.05050649892903321,
+    "train_r2": 0.7696415868570503,
+    "train_mae": 12.327110420198595,
+    "train_rmse": 16.59839333109156,
+    "test_r2": 0.7795628600789842,
+    "test_mae": 11.71827661337227,
+    "test_rmse": 15.783403913002905,
+    "fit_time_sec": 1022.887420199997,
+    "batch_infer_ms": 280.5683000005956,
+    "single_infer_ms": 5.954496000013023,
+    "model_size_mb": 0.35909461975097656,
+    "notes": "Main LightGBM pipeline tuned via RandomizedSearchCV/GridSearchCV from params.yaml."
+}

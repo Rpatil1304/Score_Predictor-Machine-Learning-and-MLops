@@ -1,0 +1,20 @@
+{
+    "model": "svr",
+    "split_mode": "group_match_id",
+    "scale_numeric": true,
+    "train_rows": 10075,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.7569557082320768,
+    "train_mae": 10.586879515286698,
+    "train_rmse": 17.631903672779934,
+    "test_r2": 0.5914307551819202,
+    "test_mae": 15.698220682571984,
+    "test_rmse": 20.69086581036589,
+    "fit_time_sec": 9.003459899999143,
+    "batch_infer_ms": 57804.478399999425,
+    "single_infer_ms": 4.524395999997068,
+    "model_size_mb": 1.8610954284667969,
+    "notes": "Baseline SVR trained on grouped 10k-row match subsample for O(n^2) tractability; evaluated on full test set."
+}

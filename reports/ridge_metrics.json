@@ -1,0 +1,20 @@
+{
+    "model": "ridge",
+    "split_mode": "group_match_id",
+    "scale_numeric": true,
+    "train_rows": 56385,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.6901197998015809,
+    "train_mae": 14.135935021825276,
+    "train_rmse": 19.49970349370562,
+    "test_r2": 0.6446097160832258,
+    "test_mae": 14.189035863710954,
+    "test_rmse": 19.29739130420372,
+    "fit_time_sec": 0.14519300000029034,
+    "batch_infer_ms": 17.924199999470147,
+    "single_infer_ms": 6.537787999986904,
+    "model_size_mb": 0.0024862289428710938,
+    "notes": ""
+}

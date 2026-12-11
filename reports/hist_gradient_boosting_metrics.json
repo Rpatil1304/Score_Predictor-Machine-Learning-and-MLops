@@ -1,0 +1,20 @@
+{
+    "model": "hist_gradient_boosting",
+    "split_mode": "group_match_id",
+    "scale_numeric": false,
+    "train_rows": 56385,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.8271614168485689,
+    "train_mae": 10.595693537135029,
+    "train_rmse": 14.563019884063918,
+    "test_r2": 0.6333603379099599,
+    "test_mae": 14.64386044150571,
+    "test_rmse": 19.60042779000881,
+    "fit_time_sec": 4.683757000000696,
+    "batch_infer_ms": 40.03250000096159,
+    "single_infer_ms": 9.550706000009086,
+    "model_size_mb": 0.3508262634277344,
+    "notes": ""
+}

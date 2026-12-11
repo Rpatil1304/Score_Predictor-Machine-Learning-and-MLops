@@ -1,0 +1,20 @@
+{
+    "model": "knn",
+    "split_mode": "group_match_id",
+    "scale_numeric": true,
+    "train_rows": 56385,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.9777515768919706,
+    "train_mae": 1.4866365168041145,
+    "train_rmse": 5.224932825326506,
+    "test_r2": 0.3165595112995859,
+    "test_mae": 20.525412754936873,
+    "test_rmse": 26.76062055634546,
+    "fit_time_sec": 0.10923269999875629,
+    "batch_infer_ms": 679.2781000003743,
+    "single_infer_ms": 8.983148000006622,
+    "model_size_mb": 10.32687759399414,
+    "notes": ""
+}

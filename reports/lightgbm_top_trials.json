@@ -1,0 +1,97 @@
+[
+    {
+        "rank": 1,
+        "mean_cv_r2": 0.7150928285305657,
+        "std_cv_r2": 0.05050649892903321,
+        "mean_train_r2": 0.7754812547606631,
+        "params": {
+            "model__colsample_bytree": 0.25,
+            "model__learning_rate": 0.025,
+            "model__max_depth": 4,
+            "model__min_child_samples": 120,
+            "model__min_split_gain": 0.1,
+            "model__n_estimators": 350,
+            "model__num_leaves": 10,
+            "model__reg_alpha": 3.0,
+            "model__reg_lambda": 60.0,
+            "model__subsample": 0.7,
+            "model__subsample_freq": 1
+        }
+    },
+    {
+        "rank": 2,
+        "mean_cv_r2": 0.7150721920988262,
+        "std_cv_r2": 0.05063655352282907,
+        "mean_train_r2": 0.7774245667766377,
+        "params": {
+            "model__colsample_bytree": 0.25,
+            "model__learning_rate": 0.025,
+            "model__max_depth": 5,
+            "model__min_child_samples": 160,
+            "model__min_split_gain": 0.1,
+            "model__n_estimators": 350,
+            "model__num_leaves": 10,
+            "model__reg_alpha": 3.0,
+            "model__reg_lambda": 60.0,
+            "model__subsample": 0.7,
+            "model__subsample_freq": 1
+        }
+    },
+    {
+        "rank": 3,
+        "mean_cv_r2": 0.7150446545504355,
+        "std_cv_r2": 0.051193714472152096,
+        "mean_train_r2": 0.7739332649634785,
+        "params": {
+            "model__colsample_bytree": 0.25,
+            "model__learning_rate": 0.025,
+            "model__max_depth": 4,
+            "model__min_child_samples": 160,
+            "model__min_split_gain": 0.1,
+            "model__n_estimators": 500,
+            "model__num_leaves": 7,
+            "model__reg_alpha": 3.0,
+            "model__reg_lambda": 60.0,
+            "model__subsample": 0.7,
+            "model__subsample_freq": 1
+        }
+    },
+    {
+        "rank": 4,
+        "mean_cv_r2": 0.7149473880431082,
+        "std_cv_r2": 0.050434186391717664,
+        "mean_train_r2": 0.7804646055676988,
+        "params": {
+            "model__colsample_bytree": 0.4,
+            "model__learning_rate": 0.025,
+            "model__max_depth": 4,
+            "model__min_child_samples": 160,
+            "model__min_split_gain": 0.1,
+            "model__n_estimators": 350,
+            "model__num_leaves": 10,
+            "model__reg_alpha": 3.0,
+            "model__reg_lambda": 60.0,
+            "model__subsample": 0.7,
+            "model__subsample_freq": 1
+        }
+    },
+    {
+        "rank": 5,
+        "mean_cv_r2": 0.7149414420331748,
+        "std_cv_r2": 0.05170187474574565,
+        "mean_train_r2": 0.7838950616809924,
+        "params": {
+            "model__colsample_bytree": 0.25,
+            "model__learning_rate": 0.035,
+            "model__max_depth": 4,
+            "model__min_child_samples": 160,
+            "model__min_split_gain": 0.1,
+            "model__n_estimators": 350,
+            "model__num_leaves": 10,
+            "model__reg_alpha": 3.0,
+            "model__reg_lambda": 60.0,
+            "model__subsample": 0.7,
+            "model__subsample_freq": 1
+        }
+    }
+]

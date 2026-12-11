@@ -89,5 +89,11 @@ target/
 .mypy_cache/
 
 model
+catboost_info/
 notebooks/data
 notebooks/data2
+PROJECT_WORKFLOW.md
+venv/
+.venv/
+mlruns/
+reports/predictions/

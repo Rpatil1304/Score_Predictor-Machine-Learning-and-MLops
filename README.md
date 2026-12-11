@@ -69,7 +69,29 @@ The feature engineering stage creates meaningful game-state variables such as:
 These features represent the live circumstances of the innings and form the basis of the model input.
 
 ### Model Training
-The training pipeline uses an XGBoost regressor inside a scikit-learn pipeline with one-hot encoding for categorical team variables. Hyperparameters are optimized using GridSearchCV, and the best-performing model is saved to the model artifact store.
+The default training pipeline uses an XGBoost regressor inside a scikit-learn pipeline with one-hot encoding for categorical team variables. Hyperparameters are optimized using GridSearchCV, and the best-performing model is saved to the model artifact store.
+
+Alternative training scripts are also available in `src/models/`:
+
+- `Random_Forest.py`
+- `Extra_Trees.py`
+- `Hist_Gradient_Boosting.py`
+- `CatBoost.py`
+- `LightGBM.py`
+- `SVR.py`
+- `KNN.py`
+- `Ridge.py`
+- `MLP.py`
+
+Each alternative uses the same feature loading, train/test split, preprocessing, cross-validation, evaluation metrics, MLflow logging, and serialization flow. Alternative models are saved with algorithm-specific names such as `model/random_forest_pipe.pkl`, so they do not replace the model currently served by FastAPI (`model/pipe.pkl`).
+
+Run an alternative from the repository root, for example:
+
+```bash
+python src/models/Random_Forest.py
+```
+
+The CatBoost and LightGBM scripts require the corresponding packages from `requirements.txt`.
 
 ### Evaluation
 The model is evaluated using performance metrics such as:
@@ -106,6 +128,8 @@ The project follows a complete end-to-end machine learning pipeline:
 - src/data/Data_Preprocessing.py: raw cricket data cleaning and extraction
 - src/features/Feature_Engineering.py: feature generation for match-state modeling
 - src/models/Training_Model.py: model training, validation, and artifact export
+- src/models/_training_utils.py: shared training, evaluation, tracking, and serialization logic
+- src/models/: alternative regression model training scripts
 - src/models/register_model.py: MLflow model registration logic
 - fast_api/main.py: prediction API backend
 - frontend/app.py: interactive prediction dashboard

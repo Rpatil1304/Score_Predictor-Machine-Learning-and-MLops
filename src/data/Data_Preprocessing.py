@@ -7,6 +7,12 @@ df = pickle.load(open('data/raw/dataset_level_new.pkl','rb'))
 
 backup = df
 
+# Exclude rain-shortened (D/L) and no-result matches before dropping outcome metadata
+if 'info.outcome.method' in df.columns:
+    df = df[df['info.outcome.method'].isna()]
+if 'info.outcome.result' in df.columns:
+    df = df[df['info.outcome.result'] != 'no result']
+
 df.drop(columns=[
     'meta.data_version',
     'meta.created',
@@ -22,7 +28,7 @@ df.drop(columns=[
     'info.match_type_number',
     'info.outcome.by.runs',
     'info.outcome.by.wickets'
-],inplace=True)
+], inplace=True, errors='ignore')
 
 
 required_columns = [

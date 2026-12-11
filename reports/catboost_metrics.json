@@ -1,0 +1,20 @@
+{
+    "model": "catboost",
+    "split_mode": "group_match_id",
+    "scale_numeric": false,
+    "train_rows": 56385,
+    "test_rows": 6178,
+    "best_cv_r2": 0.0,
+    "best_cv_r2_std": 0.0,
+    "train_r2": 0.877161211636517,
+    "train_mae": 8.75013612160592,
+    "train_rmse": 12.277186573659797,
+    "test_r2": 0.6145342980240331,
+    "test_mae": 15.193165487441647,
+    "test_rmse": 20.097345509622844,
+    "fit_time_sec": 27.490512399999716,
+    "batch_infer_ms": 17.9017999998905,
+    "single_infer_ms": 3.5549969999919995,
+    "model_size_mb": 1.0676651000976562,
+    "notes": ""
+}

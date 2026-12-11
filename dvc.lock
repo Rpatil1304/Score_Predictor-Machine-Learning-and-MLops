@@ -9,104 +9,131 @@ stages:
       size: 527274548
     - path: src/data/Data_Preprocessing.py
       hash: md5
-      md5: 525c5931006d995b835de12c1af87570
-      size: 3878
+      md5: e34d1364c8e72e8061f783b759ab555e
+      size: 4169
     outs:
     - path: data/processed/dataset_level2.pkl
       hash: md5
-      md5: 5e698ad1015c26de0fde270c56442961
-      size: 5628988
+      md5: eb64dbf2b4be63e4fa60093034623259
+      size: 5319085
   Feature_Engineering:
     cmd: python src/features/Feature_Engineering.py
     deps:
     - path: data/processed/dataset_level2.pkl
       hash: md5
-      md5: 5e698ad1015c26de0fde270c56442961
-      size: 5628988
+      md5: eb64dbf2b4be63e4fa60093034623259
+      size: 5319085
     - path: src/features/Feature_Engineering.py
       hash: md5
-      md5: 1c22aae426b3c34196c235c81ebf0e09
-      size: 1871
+      md5: 5aef3d711bc3fcb044e95a1922775369
+      size: 3780
     outs:
     - path: data/interim/dataset_level3_feature_ready.pkl
       hash: md5
-      md5: 9b6a5f82eb20ee54524f5bd58c0e1478
-      size: 4419095
+      md5: 12c0381f2c87b5170f9e8ad4617a528f
+      size: 10770992
   Training_Model:
-    cmd: python src/models/Training_Model.py
+    cmd: python src/models/Training_Model.py --dagshub
     deps:
     - path: data/interim/dataset_level3_feature_ready.pkl
       hash: md5
-      md5: 9b6a5f82eb20ee54524f5bd58c0e1478
-      size: 4419095
+      md5: 12c0381f2c87b5170f9e8ad4617a528f
+      size: 10770992
     - path: src/models/Training_Model.py
       hash: md5
-      md5: 90dce6abac032d6ca0da700285b442fe
-      size: 4402
+      md5: fe3a3a5fa7f1baf47f0b8569e39c34cf
+      size: 2094
+    - path: src/models/_training_utils.py
+      hash: md5
+      md5: db159bdee2f98f83eb15ad7ec26522da
+      size: 17467
     params:
       params.yaml:
         model:
-          objective: reg:squarederror
+          objective: regression
           random_state: 1
-          eval_metric: rmse
-          tree_method: hist
+          verbosity: -1
+          n_jobs: 1
         param_dist:
           n_estimators:
+          - 350
           - 500
-          - 1000
           learning_rate:
-          - 0.01
-          - 0.1
+          - 0.025
+          - 0.035
+          - 0.05
           max_depth:
+          - 4
+          - 5
+          num_leaves:
           - 6
-          - 8
+          - 7
           - 10
+          min_child_samples:
+          - 120
+          - 160
           subsample:
           - 0.7
-          colsample_bytree:
-          - 0.8
-          reg_alpha:
-          - 0
-          reg_lambda:
+          subsample_freq:
           - 1
+          colsample_bytree:
+          - 0.25
+          - 0.35
+          - 0.4
+          reg_alpha:
+          - 3.0
+          reg_lambda:
+          - 60.0
+          min_split_gain:
+          - 0.1
         train:
           test_size: 0.1
           random_state: 1
           cv_folds: 5
-          n_trials: 10
     outs:
+    - path: model/lightgbm_pipe.pkl
+      hash: md5
+      md5: dd564c55564ae3806f5008a1554b36b6
+      size: 376538
     - path: model/pipe.pkl
       hash: md5
-      md5: 5cbd64262e63f3f85e6c96ce064b2a9e
-      size: 38912754
-    - path: reports/best_params.json
+      md5: dd564c55564ae3806f5008a1554b36b6
+      size: 376538
+    - path: reports/lightgbm_best_params.json
       hash: md5
-      md5: 66704853d4faf796c224061f2743db0e
-      size: 224
-    - path: reports/metrics.json
+      md5: 364a18507ba868fd1ff2f2c710824ccc
+      size: 366
+    - path: reports/lightgbm_metrics.json
       hash: md5
-      md5: 50bca34a4de69e8aef49f263e0852039
-      size: 114
+      md5: 951db9ab44951d4b821f592093e08696
+      size: 719
   Register_Model:
-    cmd: python src/models/register_model.py
+    cmd: python src/models/register_model.py --model lightgbm --dagshub
     deps:
-    - path: model/pipe.pkl
+    - path: model/lightgbm_pipe.pkl
       hash: md5
-      md5: 5cbd64262e63f3f85e6c96ce064b2a9e
-      size: 38912754
+      md5: dd564c55564ae3806f5008a1554b36b6
+      size: 376538
+    - path: reports/lightgbm_metrics.json
+      hash: md5
+      md5: 951db9ab44951d4b821f592093e08696
+      size: 719
+    - path: src/models/_training_utils.py
+      hash: md5
+      md5: db159bdee2f98f83eb15ad7ec26522da
+      size: 17467
     - path: src/models/register_model.py
       hash: md5
-      md5: 3cc8a6a4ee63130bf58f46b7606ea2e8
-      size: 9158
+      md5: 4abce9293718a11827b12e6d1c8fe977
+      size: 10830
     params:
       params.yaml:
         model:
-          objective: reg:squarederror
+          objective: regression
           random_state: 1
-          eval_metric: rmse
-          tree_method: hist
+          verbosity: -1
+          n_jobs: 1
         train:
           test_size: 0.1
           random_state: 1
           cv_folds: 5
-          n_trials: 10

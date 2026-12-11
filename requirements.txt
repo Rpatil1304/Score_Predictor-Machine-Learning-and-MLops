@@ -13,3 +13,5 @@ mlflow
 dagshub
 dvc
 openpyxl
+catboost
+lightgbm

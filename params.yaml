@@ -3,23 +3,28 @@ train:
   test_size: 0.1
   random_state: 1
   cv_folds: 5
-  n_trials: 10
+  # n_iter: 60  # Commented out so GridSearchCV evaluates all combinations
 
-# XGBoost model parameters
+# LightGBM model parameters (single-thread estimator so CV search parallelizes cleanly)
 model:
-  objective: "reg:squarederror"
+  objective: "regression"
   random_state: 1
-  eval_metric: "rmse"
-  tree_method: "hist"
+  verbosity: -1
+  n_jobs: 1
 
-# Hyperparameter search space
+# Expanded GridSearchCV space (216 combinations x 5 folds = 1,080 fits)
+# Explores lower colsample_bytree (<0.4), higher learning_rate (>0.025), and varied depth/leaves/min_child_samples
 param_dist:
-  n_estimators: [500, 1000]
-  learning_rate: [0.01, 0.1]
-  max_depth: [6, 8, 10]
+  n_estimators: [350, 500]
+  learning_rate: [0.025, 0.035, 0.05]
+  max_depth: [4, 5]
+  num_leaves: [6, 7, 10]
+  min_child_samples: [120, 160]
   subsample: [0.7]
-  colsample_bytree: [0.8]
-  reg_alpha: [0]
-  reg_lambda: [1]
+  subsample_freq: [1]
+  colsample_bytree: [0.25, 0.35, 0.4]
+  reg_alpha: [3.0]
+  reg_lambda: [60.0]
+  min_split_gain: [0.1]
 
 
